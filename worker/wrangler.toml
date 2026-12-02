@@ -3,6 +3,9 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-OPENAI_MODEL = "gpt-4o-mini"
+AI_MODEL = "@cf/qwen/qwen3.8-27b"
 ALLOWED_ORIGIN = "https://astrid-jyj.github.io"
+
+[ai]
+binding = "AI"
 

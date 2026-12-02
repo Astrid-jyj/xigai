@@ -24,45 +24,36 @@ function rateLimited(ip) {
   return false;
 }
 
-function outputText(response) {
-  return (response.output || [])
-    .flatMap((item) => item.content || [])
-    .filter((item) => item.type === "output_text")
-    .map((item) => item.text)
-    .join("");
-}
-
 function parseModelJson(text) {
   const cleaned = text.trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
   return JSON.parse(cleaned);
 }
 
-async function askOpenAI(env, instructions, input) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: env.OPENAI_MODEL || "gpt-4o-mini",
-      instructions,
-      input,
-      max_output_tokens: 1600,
-    }),
+async function askModel(env, instructions, input) {
+  if (!env.AI) throw new Error("Workers AI binding is not configured");
+  const result = await env.AI.run(env.AI_MODEL || "@cf/qwen/qwen3.8-27b", {
+    messages: [
+      { role: "system", content: instructions },
+      { role: "user", content: input },
+    ],
+    max_completion_tokens: 1600,
+    temperature: 0.2,
+    reasoning_effort: "low",
+    response_format: { type: "json_object" },
+    chat_template_kwargs: { enable_thinking: false },
   });
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`OpenAI request failed (${response.status}): ${detail.slice(0, 300)}`);
-  }
-  return parseModelJson(outputText(await response.json()));
+  const text = typeof result === "string"
+    ? result
+    : result.response || result.choices?.[0]?.message?.content;
+  if (!text) throw new Error("模型没有返回文本");
+  return parseModelJson(text);
 }
 
 async function createQuestions(env, body) {
   const desired = body.difficulty === "light" ? 4 : body.difficulty === "hard" ? 10 : 7;
   const content = String(body.content || "").slice(0, 14_000);
   if (content.length < 20) throw new Error("复习内容太短");
-  const data = await askOpenAI(
+  const data = await askModel(
     env,
     "你是中文复习教练。只输出合法 JSON，不要 Markdown。选择最值得主动回忆的定义、术语、数字、步骤和因果关系。挖空必须是原文中的连续文本，不得改写。避免挖空无意义虚词。",
     `从以下材料生成 ${desired} 道挖空题。返回 {"questions":[{"before":"挖空前上下文","hiddenText":"原文答案","after":"挖空后上下文","reason":"考察原因"}]}。每道题的 before+hiddenText+after 必须能在原文中找到。\n\n材料：\n${content}`,
@@ -86,7 +77,7 @@ async function createReview(env, body) {
       lastAnswer: String(item.lastAnswer || "").slice(0, 150),
     })),
   });
-  return askOpenAI(
+  return askModel(
     env,
     "你是严谨、鼓励式的中文复习教练。只输出合法 JSON，不要 Markdown。根据标准答案与学生答案判断当前知识问题，不要夸大，不要虚构材料外事实。",
     `分析本次默写和累计错题。返回 {"summary":"2-3句阶段总结","strengths":["最多3条"],"problems":["最多4条具体问题"],"advice":["最多4条可执行建议"]}。数据：${payload}`,
@@ -99,7 +90,6 @@ export default {
     const headers = cors(origin, env.ALLOWED_ORIGIN);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
-    if (!env.OPENAI_API_KEY) return json({ error: "OPENAI_API_KEY is not configured" }, 503, headers);
     if (origin && origin !== env.ALLOWED_ORIGIN && !origin.startsWith("http://localhost:") && !origin.startsWith("http://127.0.0.1:")) {
       return json({ error: "Origin not allowed" }, 403, headers);
     }
