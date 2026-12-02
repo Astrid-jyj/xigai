@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>留白 · 主动回忆复习</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">L</div><div><strong>留白</strong><span>主动回忆复习</span></div></div>
+      <nav>
+        <button class="nav-item active" data-view="library"><span class="icon">⌂</span>我的档案</button>
+        <button class="nav-item" data-view="mistakes"><span class="icon">◎</span>重点错题本<span id="mistakeBadge" class="badge">0</span></button>
+        <button class="nav-item" data-view="stats"><span class="icon">▥</span>学习统计</button>
+      </nav>
+      <div class="sidebar-foot"><div class="focus-card"><span class="eyebrow">今日专注</span><strong id="focusCount">0 分钟</strong><span id="focusHint">开始一次练习吧</span></div><button class="settings-btn" id="settingsBtn">⚙ 设置</button></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div><p class="eyebrow" id="viewEyebrow">复习空间</p><h1 id="viewTitle">我的档案</h1></div><div class="top-actions"><span class="status-dot"></span><span>本地保存已开启</span><button class="primary-btn" id="importBtn">＋ 导入复习文件</button></div></header>
+      <section id="libraryView" class="view active-view"></section>
+      <section id="archiveView" class="view"></section>
+      <section id="practiceView" class="view"></section>
+      <section id="resultView" class="view"></section>
+      <section id="mistakesView" class="view"></section>
+      <section id="statsView" class="view"></section>
+    </main>
+  </div>
+  <input type="file" id="fileInput" hidden accept=".txt,.md,.markdown,.pdf,.docx" />
+  <div id="modalRoot"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" defer></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>
