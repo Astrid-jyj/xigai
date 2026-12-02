@@ -1,0 +1,8 @@
+name = "liubai-study-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+OPENAI_MODEL = "gpt-4o-mini"
+ALLOWED_ORIGIN = "https://astrid-jyj.github.io"
+
