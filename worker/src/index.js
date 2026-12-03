@@ -53,10 +53,18 @@ async function createQuestions(env, body) {
   const desired = body.difficulty === "light" ? 4 : body.difficulty === "hard" ? 10 : 7;
   const content = String(body.content || "").slice(0, 14_000);
   if (content.length < 20) throw new Error("复习内容太短");
+  const previousQuestions = (body.previousQuestions || []).slice(0, 80).map((item) => ({
+    hiddenText: String(item.hiddenText || "").slice(0, 100),
+    context: String(item.context || "").slice(0, 180),
+  }));
+  const recurringMistakes = (body.recurringMistakes || []).slice(0, 20).map((item) => ({
+    expectedText: String(item.expectedText || "").slice(0, 100),
+    wrongCount: Number(item.wrongCount || 0),
+  }));
   const data = await askModel(
     env,
-    "你是中文复习教练。只输出合法 JSON，不要 Markdown。选择最值得主动回忆的定义、术语、数字、步骤和因果关系。挖空必须是原文中的连续文本，不得改写。避免挖空无意义虚词。",
-    `从以下材料生成 ${desired} 道挖空题。返回 {"questions":[{"before":"挖空前上下文","hiddenText":"原文答案","after":"挖空后上下文","reason":"考察原因"}]}。每道题的 before+hiddenText+after 必须能在原文中找到。\n\n材料：\n${content}`,
+    "你是中文复习教练。只输出合法 JSON，不要 Markdown。选择最值得主动回忆的定义、术语、数字、步骤和因果关系。挖空必须是原文中的连续文本，不得改写。避免挖空无意义虚词。优先选择从未考过的知识点；已考题不得重复，除非它在反复错题中。题目之间也不得选择相同答案或相同上下文。",
+    `从以下材料生成 ${desired} 道挖空题。返回 {"questions":[{"before":"挖空前上下文","hiddenText":"原文答案","after":"挖空后上下文","reason":"考察原因"}]}。每道题的 before+hiddenText+after 必须能在原文中找到。\n\n已考题标识（默认禁止重复）：${JSON.stringify(previousQuestions)}\n\n反复错题（允许并应适当复习）：${JSON.stringify(recurringMistakes)}\n\n材料：\n${content}`,
   );
   const questions = Array.isArray(data.questions) ? data.questions.slice(0, desired) : [];
   return questions.filter((q) => q.hiddenText && typeof q.before === "string" && typeof q.after === "string");
